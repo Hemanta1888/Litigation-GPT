@@ -35,6 +35,7 @@ It enables users to:
 ---
 
 # 🏗️ Architecture Diagram
+![alt text](docs/architecture_diagram.png)
 
 ```"
                            ┌──────────────────────┐
