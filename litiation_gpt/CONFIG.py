@@ -1,0 +1,10 @@
+EMBEDDING_MODEL = 'all-MiniLM-L6-v2'
+RERANK_MODEL = 'cross-encoder/ms-marco-MiniLM-L-6-v2'
+OLLAMA_MODEL = "qwen2.5:7b"
+FILE_PATH = '../litiation_gpt/data/case.pdf'
+MAX_TOKENS = 800
+OVERLAP_PARAGRAPH = 1
+TOP_K = 10
+TOP_N = 5
+MAX_TOKENS_CONTEXT = 2000
+CONTEXT_WINDOW = 3
