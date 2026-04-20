@@ -260,7 +260,7 @@ Conclusion:
 ```
 ## Sample Example form CLI
 ---
-![alt text](image.png)
+![alt text](docs/image.png)
 
 # 📁 Project Structure
 
