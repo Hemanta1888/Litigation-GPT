@@ -1,51 +1,131 @@
 """Reranker module to improve search result relevance using a cross-encoder model."""
+
 from sentence_transformers import CrossEncoder
 from transformers import logging
+from langfuse import observe
+
 from CONFIG import RERANK_MODEL
 
 logging.set_verbosity_error()
 
-reranker_model = CrossEncoder(RERANK_MODEL)
+reranker_model = CrossEncoder(
+    RERANK_MODEL
+)
+
 
 class Reranker:
-    """Class to rerank search results using a cross-encoder model."""
+    """
+    Class to rerank search results
+    using a cross-encoder model.
+    """
 
+    @observe(
+        name="reranker",
+        as_type="chain",
+    )
+    def rerank(
+        self,
+        query,
+        retrieved_results,
+        top_n,
+    ):
+        """
+        Rerank search results.
+        """
 
-    def rerank(self, query, retrieved_results, top_n):
-        """Rerank the search results based on relevance to the query."""
+        if not retrieved_results:
+            return []
 
-        pairs = [(query, res["text"]) for res in retrieved_results]
-        scores = reranker_model.predict(pairs)
-        score_results = list(zip(retrieved_results, scores))
-        score_results.sort(key=lambda x: x[1], reverse=True)
+        pairs = [
+            (
+                query,
+                res["text"],
+            )
+            for res in retrieved_results
+        ]
 
-        top_results = [res for res, score in score_results[:top_n]]
+        scores = reranker_model.predict(
+            pairs
+        )
+
+        score_results = list(
+            zip(
+                retrieved_results,
+                scores,
+            )
+        )
+
+        score_results.sort(
+            key=lambda x: x[1],
+            reverse=True,
+        )
+
+        top_results = [
+            res
+            for res, score
+            in score_results[:top_n]
+        ]
 
         return top_results
-    
-    def build_context(self, top_chunks, context_length):
-        """Build a context string from the top reranked results."""
+
+    @observe(
+        name="context-builder",
+        as_type="chain",
+    )
+    def build_context(
+        self,
+        top_chunks,
+        context_length,
+    ):
+        """
+        Build context from
+        reranked chunks.
+        """
+
         context = []
-        total_tokens = 0
+        total_words = 0
         seen_texts = set()
 
         for chunk in top_chunks:
+
             text = chunk["text"]
-            tokens = len(text.split())
 
             if text in seen_texts:
                 continue
+
             seen_texts.add(text)
 
-            if total_tokens + tokens > context_length:
+            words = text.split()
+            word_count = len(words)
+
+            remaining = (
+                context_length
+                - total_words
+            )
+
+            if remaining <= 0:
                 break
 
-            formatted = f"""
-[Section: {chunk['section']}]
-[Para: {chunk['para_range']}]
-{text}
-"""
+            if word_count > remaining:
+
+                text = " ".join(
+                    words[:remaining]
+                )
+
+                word_count = remaining
+
+            formatted = (
+                f"[Section: {chunk['section']}]\n"
+                f"[Para: {chunk['para_range']}]\n"
+                f"{text}"
+            )
+
             context.append(formatted)
-            total_tokens += tokens
-        
-        return "\n\n".join(context)
+
+            total_words += word_count
+
+        final_context = "\n\n".join(
+            context
+        )
+
+        return final_context
